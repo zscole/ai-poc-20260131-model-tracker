@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI World Generator PoC - Project Genie Inspired</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .header {
+            background: rgba(0,0,0,0.8);
+            padding: 15px 20px;
+            text-align: center;
+            border-bottom: 2px solid #4CAF50;
+        }
+
+        .header h1 {
+            font-size: 1.8rem;
+            margin-bottom: 5px;
+        }
+
+        .breaking {
+            color: #ff4444;
+            font-weight: bold;
+            font-size: 0.9rem;
+        }
+
+        .container {
+            display: flex;
+            height: calc(100vh - 100px);
+        }
+
+        .sidebar {
+            width: 350px;
+            background: rgba(0,0,0,0.9);
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .prompt-section {
+            margin-bottom: 25px;
+        }
+
+        .prompt-section h3 {
+            color: #4CAF50;
+            margin-bottom: 10px;
+        }
+
+        .prompt-input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #4CAF50;
+            border-radius: 8px;
+            background: rgba(255,255,255,0.1);
+            color: white;
+            font-size: 14px;
+            margin-bottom: 10px;
+        }
+
+        .prompt-input::placeholder {
+            color: rgba(255,255,255,0.7);
+        }
+
+        .generate-btn {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(45deg, #4CAF50, #45a049);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .generate-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(76, 175, 80, 0.4);
+        }
+
+        .generate-btn:disabled {
+            background: #666;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .examples {
+            margin-top: 20px;
+        }
+
+        .example {
+            background: rgba(255,255,255,0.1);
+            padding: 8px 12px;
+            margin: 5px 0;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 13px;
+        }
+
+        .example:hover {
+            background: rgba(255,255,255,0.2);
+            transform: translateX(5px);
+        }
+
+        .world-viewer {
+            flex: 1;
+            position: relative;
+            background: #000;
+        }
+
+        .loading {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            z-index: 100;
+        }
+
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 4px solid rgba(255,255,255,0.3);
+            border-left: 4px solid #4CAF50;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .world-info {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(0,0,0,0.8);
+            padding: 15px;
+            border-radius: 8px;
+            max-width: 300px;
+            z-index: 50;
+        }
+
+        .world-stats {
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .stat {
+            display: flex;
+            justify-content: space-between;
+            margin: 5px 0;
+            font-size: 13px;
+        }
+
+        .controls {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            background: rgba(0,0,0,0.8);
+            padding: 15px;
+            border-radius: 8px;
+            z-index: 50;
+        }
+
+        .controls h4 {
+            color: #4CAF50;
+            margin-bottom: 10px;
+        }
+
+        .control-item {
+            margin: 5px 0;
+            font-size: 13px;
+        }
+
+        .world-canvas {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(to bottom, #87CEEB 0%, #98FB98 50%, #228B22 100%);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .terrain-chunk {
+            position: absolute;
+            border: 1px solid rgba(255,255,255,0.1);
+            transition: all 0.3s ease;
+        }
+
+        .world-object {
+            position: absolute;
+            border-radius: 50%;
+            transition: all 0.2s ease;
+        }
+
+        .object-tree {
+            background: #228B22;
+        }
+
+        .object-building {
+            background: #666;
+            border-radius: 0;
+        }
+
+        .object-rock {
+            background: #555;
+        }
+
+        .object-mushroom {
+            background: #FF69B4;
+        }
+
+        .player {
+            position: absolute;
+            width: 12px;
+            height: 12px;
+            background: #ff4444;
+            border: 2px solid white;
+            border-radius: 50%;
+            z-index: 10;
+            transition: all 0.2s ease;
+        }
+
+        .status {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: rgba(0,0,0,0.9);
+            color: white;
+            padding: 10px 15px;
+            border-radius: 5px;
+            font-size: 14px;
+            z-index: 1000;
+        }
+
+        .status.success {
+            background: rgba(76, 175, 80, 0.9);
+        }
+
+        .status.error {
+            background: rgba(244, 67, 54, 0.9);
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🤖 AI World Generator PoC</h1>
+        <p class="breaking">🚨 INSPIRED BY: Google's Project Genie - Real-time Interactive World Generation</p>
+    </div>
+
+    <div class="container">
+        <div class="sidebar">
+            <div class="prompt-section">
+                <h3>🌍 Create Your World</h3>
+                <textarea 
+                    class="prompt-input" 
+                    id="worldPrompt" 
+                    placeholder="Describe the world you want to explore...
+Examples:
+• A mystical forest with glowing mushrooms
+• Cyberpunk city with neon lights
+• Ancient Egyptian temple complex"
+                    rows="4"></textarea>
+                <button class="generate-btn" id="generateBtn">
+                    🚀 Generate World
+                </button>
+            </div>
+
+            <div class="examples">
+                <h3>✨ Quick Examples</h3>
+                <div class="example" data-prompt="A mystical forest with glowing mushrooms and ancient trees">
+                    🌲 Mystical Forest
+                </div>
+                <div class="example" data-prompt="Cyberpunk city streets with neon lights and flying cars">
+                    🏙️ Cyberpunk City
+                </div>
+                <div class="example" data-prompt="Ancient Egyptian temple complex with pyramids">
+                    🏺 Egyptian Temple
+                </div>
+                <div class="example" data-prompt="Underwater coral reef with colorful fish">
+                    🐠 Ocean Depths
+                </div>
+                <div class="example" data-prompt="Snow-covered mountain peaks with ice caves">
+                    ⛰️ Frozen Mountains
+                </div>
+            </div>
+
+            <div class="world-stats" id="worldStats" style="display: none;">
+                <h3>📊 World Statistics</h3>
+                <div class="stat">
+                    <span>Chunks Generated:</span>
+                    <span id="chunkCount">0</span>
+                </div>
+                <div class="stat">
+                    <span>Objects Placed:</span>
+                    <span id="objectCount">0</span>
+                </div>
+                <div class="stat">
+                    <span>Generation Time:</span>
+                    <span id="genTime">0ms</span>
+                </div>
+                <div class="stat">
+                    <span>World Type:</span>
+                    <span id="worldType">-</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="world-viewer">
+            <div class="loading" id="loadingScreen" style="display: none;">
+                <div class="spinner"></div>
+                <h3>🌟 Generating Your World...</h3>
+                <p>Using AI to create infinite, interactive environments</p>
+            </div>
+
+            <div class="world-info" id="worldInfo" style="display: none;">
+                <h4>🎮 Current World</h4>
+                <p id="currentPrompt">No world generated yet</p>
+                <div class="world-stats">
+                    <div class="stat">
+                        <span>Status:</span>
+                        <span id="worldStatus">Ready</span>
+                    </div>
+                    <div class="stat">
+                        <span>Exploration:</span>
+                        <span id="explorationMode">Real-time</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="controls">
+                <h4>🕹️ Controls</h4>
+                <div class="control-item">🖱️ Click to explore</div>
+                <div class="control-item">🌍 World expands as you move</div>
+                <div class="control-item">⚡ Real-time AI generation</div>
+            </div>
+
+            <div class="world-canvas" id="worldCanvas">
+                <div class="player" id="player"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="status" id="status" style="display: none;"></div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        class AIWorldGenerator {
+            constructor() {
+                this.socket = io();
+                this.currentWorld = null;
+                this.chunks = new Map();
+                this.playerPos = { x: 400, y: 300 };
+                this.chunkSize = 80;
+                this.objectCount = 0;
+                
+                this.initializeEventListeners();
+                this.setupSocketEvents();
+                this.renderPlayer();
+            }
+
+            initializeEventListeners() {
+                // Generate button
+                document.getElementById('generateBtn').addEventListener('click', () => {
+                    this.generateWorld();
+                });
+
+                // Example prompts
+                document.querySelectorAll('.example').forEach(example => {
+                    example.addEventListener('click', () => {
+                        document.getElementById('worldPrompt').value = example.dataset.prompt;
+                        this.generateWorld();
+                    });
+                });
+
+                // World exploration (click to move)
+                document.getElementById('worldCanvas').addEventListener('click', (e) => {
+                    this.movePlayer(e);
+                });
+
+                // Enter key to generate
+                document.getElementById('worldPrompt').addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter' && !e.shiftKey) {
+                        e.preventDefault();
+                        this.generateWorld();
+                    }
+                });
+            }
+
+            setupSocketEvents() {
+                this.socket.on('chunkGenerated', (data) => {
+                    this.addChunk(data.chunk);
+                });
+
+                this.socket.on('chunkError', (data) => {
+                    this.showStatus('Error generating chunk: ' + data.error, 'error');
+                });
+            }
+
+            async generateWorld() {
+                const prompt = document.getElementById('worldPrompt').value.trim();
+                if (!prompt) {
+                    this.showStatus('Please enter a world description', 'error');
+                    return;
+                }
+
+                this.showLoading(true);
+                const startTime = Date.now();
+
+                try {
+                    const response = await fetch('/api/generate-world', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            prompt,
+                            playerPosition: this.playerPos
+                        })
+                    });
+
+                    const data = await response.json();
+                    
+                    if (data.success) {
+                        this.currentWorld = data.world;
+                        this.loadWorld(data.world);
+                        
+                        const genTime = Date.now() - startTime;
+                        this.updateStats(data.world.chunks.length, genTime);
+                        this.showStatus('World generated successfully! Click to explore.', 'success');
+                    } else {
+                        throw new Error(data.error);
+                    }
+                } catch (error) {
+                    this.showStatus('Error: ' + error.message, 'error');
+                    console.error('Generation error:', error);
+                } finally {
+                    this.showLoading(false);
+                }
+            }
+
+            loadWorld(world) {
+                // Clear existing world
+                this.chunks.clear();
+                this.objectCount = 0;
+                document.getElementById('worldCanvas').innerHTML = '<div class="player" id="player"></div>';
+
+                // Load initial chunks
+                world.chunks.forEach(chunk => {
+                    this.addChunk(chunk);
+                });
+
+                // Update UI
+                document.getElementById('currentPrompt').textContent = world.prompt;
+                document.getElementById('worldInfo').style.display = 'block';
+                document.getElementById('worldStats').style.display = 'block';
+                
+                // Reset player position
+                this.playerPos = { x: 400, y: 300 };
+                this.renderPlayer();
+            }
+
+            addChunk(chunk) {
+                this.chunks.set(`${chunk.x},${chunk.z}`, chunk);
+                this.renderChunk(chunk);
+            }
+
+            renderChunk(chunk) {
+                const canvas = document.getElementById('worldCanvas');
+                const chunkEl = document.createElement('div');
+                
+                chunkEl.className = 'terrain-chunk';
+                chunkEl.style.left = (400 + chunk.x * this.chunkSize) + 'px';
+                chunkEl.style.top = (300 + chunk.z * this.chunkSize) + 'px';
+                chunkEl.style.width = this.chunkSize + 'px';
+                chunkEl.style.height = this.chunkSize + 'px';
+                chunkEl.style.backgroundColor = chunk.baseColor;
+                chunkEl.style.opacity = '0.7';
+                
+                canvas.appendChild(chunkEl);
+
+                // Add objects
+                chunk.objects.forEach(obj => {
+                    this.renderObject(obj, chunk);
+                });
+
+                this.objectCount += chunk.objects.length;
+                document.getElementById('objectCount').textContent = this.objectCount;
+                document.getElementById('worldType').textContent = chunk.terrain;
+            }
+
+            renderObject(obj, chunk) {
+                const canvas = document.getElementById('worldCanvas');
+                const objEl = document.createElement('div');
+                
+                objEl.className = `world-object object-${obj.type}`;
+                objEl.style.left = (400 + obj.x * 5) + 'px';  // Scale objects
+                objEl.style.top = (300 + obj.z * 5) + 'px';
+                objEl.style.width = (8 * obj.scale) + 'px';
+                objEl.style.height = (8 * obj.scale) + 'px';
+                objEl.title = `${obj.type} (${obj.x.toFixed(1)}, ${obj.z.toFixed(1)})`;
+                
+                canvas.appendChild(objEl);
+            }
+
+            movePlayer(event) {
+                if (!this.currentWorld) {
+                    this.showStatus('Generate a world first!', 'error');
+                    return;
+                }
+
+                const rect = event.target.getBoundingClientRect();
+                this.playerPos.x = event.clientX - rect.left;
+                this.playerPos.y = event.clientY - rect.top;
+                
+                this.renderPlayer();
+                this.checkForNewChunks();
+                
+                this.showStatus('Exploring... World expanding in real-time!', 'success');
+            }
+
+            renderPlayer() {
+                const player = document.getElementById('player');
+                player.style.left = (this.playerPos.x - 6) + 'px';
+                player.style.top = (this.playerPos.y - 6) + 'px';
+            }
+
+            checkForNewChunks() {
+                if (!this.currentWorld) return;
+
+                const chunkX = Math.floor((this.playerPos.x - 400) / this.chunkSize);
+                const chunkZ = Math.floor((this.playerPos.y - 300) / this.chunkSize);
+
+                // Request surrounding chunks that don't exist yet
+                for (let dx = -1; dx <= 1; dx++) {
+                    for (let dz = -1; dz <= 1; dz++) {
+                        const targetX = chunkX + dx;
+                        const targetZ = chunkZ + dz;
+                        const key = `${targetX},${targetZ}`;
+                        
+                        if (!this.chunks.has(key)) {
+                            this.requestChunk(targetX, targetZ);
+                        }
+                    }
+                }
+            }
+
+            requestChunk(chunkX, chunkZ) {
+                this.socket.emit('requestChunk', {
+                    prompt: this.currentWorld.prompt,
+                    chunkX,
+                    chunkZ,
+                    playerPosition: this.playerPos,
+                    requestId: Date.now()
+                });
+            }
+
+            updateStats(chunkCount, genTime) {
+                document.getElementById('chunkCount').textContent = chunkCount;
+                document.getElementById('genTime').textContent = genTime + 'ms';
+            }
+
+            showLoading(show) {
+                document.getElementById('loadingScreen').style.display = show ? 'block' : 'none';
+                document.getElementById('generateBtn').disabled = show;
+            }
+
+            showStatus(message, type = 'info') {
+                const status = document.getElementById('status');
+                status.textContent = message;
+                status.className = 'status ' + type;
+                status.style.display = 'block';
+                
+                setTimeout(() => {
+                    status.style.display = 'none';
+                }, 3000);
+            }
+        }
+
+        // Initialize the app
+        window.addEventListener('DOMContentLoaded', () => {
+            new AIWorldGenerator();
+        });
+    </script>
+</body>
+</html>

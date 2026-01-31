@@ -1,0 +1,13 @@
+{
+  "name": "apple-tax-calculator",
+  "version": "1.0.0",
+  "description": "Calculate the impact of Apple's 30% cut on Patreon creators",
+  "main": "index.html",
+  "scripts": {
+    "serve": "python3 -m http.server 8080",
+    "start": "open http://localhost:8080 && python3 -m http.server 8080"
+  },
+  "keywords": ["apple", "patreon", "creators", "tax", "platform"],
+  "author": "Zak Cole",
+  "license": "MIT"
+}

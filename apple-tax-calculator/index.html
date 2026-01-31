@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Apple Tax Calculator - Patreon Creator Impact</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🍎💸 Apple Tax Calculator</h1>
+            <p class="subtitle">See how Apple's 30% cut affects Patreon creators</p>
+            <div class="breaking-news">
+                <span class="pulse">📢</span> 
+                BREAKING: Apple mandates all Patreon creators switch to in-app purchases by Nov 2026
+            </div>
+        </header>
+
+        <div class="calculator-section">
+            <div class="input-group">
+                <label for="monthlyRevenue">Monthly Patreon Revenue ($)</label>
+                <input type="number" id="monthlyRevenue" placeholder="5000" min="0" step="100">
+            </div>
+
+            <div class="input-group">
+                <label for="subscribers">Number of Subscribers</label>
+                <input type="number" id="subscribers" placeholder="500" min="1" step="10">
+            </div>
+
+            <div class="input-group">
+                <label for="iOSPercentage">% of subscribers using iOS (%)</label>
+                <input type="range" id="iOSPercentage" min="0" max="100" value="45" step="5">
+                <span id="iOSValue">45%</span>
+            </div>
+
+            <button onclick="calculateImpact()" class="calc-btn">Calculate Apple Tax Impact</button>
+        </div>
+
+        <div id="results" class="results-section" style="display: none;">
+            <div class="impact-cards">
+                <div class="card loss">
+                    <h3>Monthly Loss</h3>
+                    <div class="amount" id="monthlyLoss">$0</div>
+                    <p>Revenue lost to Apple's cut</p>
+                </div>
+                
+                <div class="card remaining">
+                    <h3>Net Income</h3>
+                    <div class="amount" id="netIncome">$0</div>
+                    <p>What you actually keep</p>
+                </div>
+                
+                <div class="card annual">
+                    <h3>Annual Impact</h3>
+                    <div class="amount" id="annualLoss">$0</div>
+                    <p>Lost revenue per year</p>
+                </div>
+            </div>
+
+            <div class="chart-container">
+                <canvas id="impactChart"></canvas>
+            </div>
+
+            <div class="strategies">
+                <h3>💡 Mitigation Strategies</h3>
+                <div class="strategy-grid" id="strategies">
+                </div>
+            </div>
+        </div>
+
+        <div class="info-section">
+            <h2>The Apple Tax Reality</h2>
+            <div class="timeline">
+                <div class="timeline-item">
+                    <div class="date">Aug 2024</div>
+                    <div class="event">Apple first announces Patreon must use in-app purchases</div>
+                </div>
+                <div class="timeline-item active">
+                    <div class="date">Jan 2026</div>
+                    <div class="event">Deadline extended to November 1, 2026</div>
+                </div>
+                <div class="timeline-item future">
+                    <div class="date">Nov 2026</div>
+                    <div class="event">All creators must use Apple's billing system</div>
+                </div>
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat">
+                    <div class="stat-number">30%</div>
+                    <div class="stat-label">Apple's commission rate</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-number">15%</div>
+                    <div class="stat-label">Rate after year 1</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-number">4%</div>
+                    <div class="stat-label">Creators still on legacy billing</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-number">96%</div>
+                    <div class="stat-label">Already switched over</div>
+                </div>
+            </div>
+        </div>
+
+        <footer>
+            <p>💻 Built by <a href="https://github.com/zscole">Zak Cole</a> • 
+            Data from <a href="https://www.macrumors.com/2026/01/28/patreon-apple-tax/">MacRumors</a> • 
+            <a href="https://github.com/zscole/ai-poc-20260131-apple-tax">View Source</a></p>
+        </footer>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
